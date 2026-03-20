@@ -1,3 +1,5 @@
+import subprocess
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -5,6 +7,24 @@ from app.api.auth import router as auth_router
 from app.api.canvas import router as canvas_router
 from app.api.diagrams import router as diagrams_router
 from app.core.config import settings
+
+
+def _run_migrations() -> None:
+    """Run Alembic migrations on startup so the schema is always up to date."""
+    try:
+        subprocess.run(
+            ["alembic", "upgrade", "head"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except Exception as exc:  # noqa: BLE001
+        import logging
+
+        logging.getLogger(__name__).warning("Auto-migration failed: %s", exc)
+
+
+_run_migrations()
 
 app = FastAPI(title="Diagram Tool API", version="0.1.0")
 
