@@ -52,6 +52,7 @@ export interface CanvasState {
   activeTool: ToolMode;
   isDirty: boolean;
   lastSavedAt: Date | null;
+  clipboard: Node[];
 
   // React Flow handlers
   onNodesChange: OnNodesChange;
@@ -62,6 +63,11 @@ export interface CanvasState {
   addNode: (type: NodeData['type'], position: XYPosition) => void;
   updateNodeData: (id: string, data: Record<string, unknown>) => void;
   deleteSelected: () => void;
+
+  // Clipboard & Selection
+  copySelected: () => void;
+  paste: () => void;
+  selectAll: () => void;
 
   // Tool
   setActiveTool: (tool: ToolMode) => void;
@@ -80,6 +86,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   activeTool: 'select',
   isDirty: false,
   lastSavedAt: null,
+  clipboard: [],
 
   onNodesChange: (changes) => {
     set((state) => {
@@ -147,6 +154,36 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
       selectedNodeIds: [],
       selectedEdgeIds: [],
       isDirty: true,
+    }));
+  },
+
+  copySelected: () => {
+    const selected = get().nodes.filter((n) => n.selected);
+    set({ clipboard: selected });
+  },
+
+  paste: () => {
+    const { clipboard } = get();
+    if (clipboard.length === 0) return;
+    const offset = 50;
+    const newNodes = clipboard.map((node) => ({
+      ...node,
+      id: `node-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      position: { x: node.position.x + offset, y: node.position.y + offset },
+      selected: true,
+    }));
+    set((state) => ({
+      nodes: [
+        ...state.nodes.map((n) => ({ ...n, selected: false })),
+        ...newNodes,
+      ],
+      isDirty: true,
+    }));
+  },
+
+  selectAll: () => {
+    set((state) => ({
+      nodes: state.nodes.map((n) => ({ ...n, selected: true })),
     }));
   },
 

@@ -12,11 +12,14 @@ import "@xyflow/react/dist/style.css";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { nodeTypes } from "@/components/nodes/node-registry";
 import { edgeTypes } from "@/components/edges/edge-registry";
+import { useKeyboardShortcuts } from "@/lib/keyboard-shortcuts";
 import type { NodeData } from "@/types/nodes";
 
 export function DiagramCanvas() {
   const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addNode } =
     useCanvasStore();
+
+  useKeyboardShortcuts();
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
