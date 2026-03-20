@@ -43,7 +43,7 @@ async def db_session():
 
 
 @pytest_asyncio.fixture
-async def test_user_id(db_session: AsyncSession) -> uuid.UUID:
+async def test_user(db_session: AsyncSession) -> User:
     user = User(
         email=f"test-{uuid.uuid4().hex[:8]}@example.com",
         name="Test User",
@@ -52,7 +52,12 @@ async def test_user_id(db_session: AsyncSession) -> uuid.UUID:
     )
     db_session.add(user)
     await db_session.flush()
-    return user.id
+    return user
+
+
+@pytest_asyncio.fixture
+async def test_user_id(test_user: User) -> uuid.UUID:
+    return test_user.id
 
 
 @pytest_asyncio.fixture

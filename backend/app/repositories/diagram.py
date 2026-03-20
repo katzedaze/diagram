@@ -339,6 +339,53 @@ class DiagramRepository:
         return diagram
 
     # ------------------------------------------------------------------
+    # Snapshot helpers (used by version service)
+    # ------------------------------------------------------------------
+
+    async def get_current_snapshot(self, diagram_id: uuid.UUID) -> dict:
+        diagram = await self.get_by_id(diagram_id, include_canvas=True)
+        if not diagram:
+            return {"nodes": [], "edges": []}
+        nodes = [
+            {
+                "id": str(n.id),
+                "type": n.type,
+                "position_x": n.position_x,
+                "position_y": n.position_y,
+                "width": n.width,
+                "height": n.height,
+                "data": n.data,
+                "style": n.style,
+                "z_index": n.z_index,
+            }
+            for n in diagram.nodes
+        ]
+        edges = [
+            {
+                "id": str(e.id),
+                "source_node_id": str(e.source_node_id),
+                "target_node_id": str(e.target_node_id),
+                "source_handle": e.source_handle,
+                "target_handle": e.target_handle,
+                "type": e.type,
+                "data": e.data,
+                "style": e.style,
+                "animated": e.animated,
+            }
+            for e in diagram.edges
+        ]
+        return {"nodes": nodes, "edges": edges}
+
+    async def restore_snapshot(
+        self, diagram_id: uuid.UUID, snapshot: dict
+    ) -> Diagram | None:
+        return await self.replace_canvas(
+            diagram_id,
+            snapshot.get("nodes", []),
+            snapshot.get("edges", []),
+        )
+
+    # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
 

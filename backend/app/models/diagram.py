@@ -105,6 +105,7 @@ class DiagramVersion(Base):
     version_number: Mapped[int] = mapped_column(Integer)
     snapshot: Mapped[dict | None] = mapped_column(JSONB)
     diff: Mapped[dict | None] = mapped_column(JSONB)
+    label: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id")
     )
