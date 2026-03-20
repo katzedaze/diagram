@@ -7,6 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import settings
 from app.models.base import Base
 
+# Import all models so Base.metadata knows about all tables
+import app.models.user  # noqa: F401
+import app.models.diagram  # noqa: F401
+
 
 @pytest_asyncio.fixture
 async def db_session():
