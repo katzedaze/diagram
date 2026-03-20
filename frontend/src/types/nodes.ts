@@ -3,6 +3,7 @@ import type { NodeStyle } from './canvas';
 // --- Base ---
 
 export interface BaseNodeData {
+  [key: string]: unknown;
   label: string;
   style: NodeStyle;
 }

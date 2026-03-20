@@ -45,7 +45,7 @@ function createDefaultNodeData(type: NodeData['type']): NodeData {
 // --- State Interface ---
 
 export interface CanvasState {
-  nodes: Node<NodeData>[];
+  nodes: Node[];
   edges: Edge[];
   selectedNodeIds: string[];
   selectedEdgeIds: string[];
@@ -60,7 +60,7 @@ export interface CanvasState {
 
   // Operations
   addNode: (type: NodeData['type'], position: XYPosition) => void;
-  updateNodeData: (id: string, data: Partial<NodeData>) => void;
+  updateNodeData: (id: string, data: Record<string, unknown>) => void;
   deleteSelected: () => void;
 
   // Tool
@@ -83,7 +83,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   onNodesChange: (changes) => {
     set((state) => {
-      const updatedNodes = applyNodeChanges(changes, state.nodes) as Node<NodeData>[];
+      const updatedNodes = applyNodeChanges(changes, state.nodes);
       const selectedNodeIds = updatedNodes
         .filter((n) => n.selected)
         .map((n) => n.id);
@@ -111,7 +111,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   addNode: (type, position) => {
     const id = `node-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const data = createDefaultNodeData(type);
-    const newNode: Node<NodeData> = {
+    const newNode: Node = {
       id,
       type,
       position,
@@ -127,7 +127,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     set((state) => ({
       nodes: state.nodes.map((node) =>
         node.id === id
-          ? { ...node, data: { ...node.data, ...data } as NodeData }
+          ? { ...node, data: { ...node.data, ...data } }
           : node
       ),
       isDirty: true,
