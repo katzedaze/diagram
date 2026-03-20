@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useDiagrams, useCreateDiagram, useDeleteDiagram } from "@/hooks/use-diagrams";
 import { DiagramGrid } from "@/components/dashboard/diagram-grid";
 import { CreateDiagramDialog } from "@/components/dashboard/create-diagram-dialog";
+import { TemplateGallery } from "@/components/dashboard/template-gallery";
 import * as diagramApi from "@/lib/api/diagrams";
 import type { DiagramCreateInput } from "@/types/diagram";
 
@@ -87,6 +88,7 @@ export default function DashboardPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6">
+        <TemplateGallery />
         {error && (
           <p className="text-destructive text-sm mb-4">{error}</p>
         )}
