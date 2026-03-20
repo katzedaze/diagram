@@ -71,3 +71,37 @@ class DiagramService:
         if copy is None:
             raise ValueError("Diagram not found")
         return copy
+
+    async def save_canvas_full(
+        self,
+        diagram_id: uuid.UUID,
+        nodes: list[dict],
+        edges: list[dict],
+    ) -> Diagram:
+        diagram = await self._repo.replace_canvas(diagram_id, nodes, edges)
+        if diagram is None:
+            raise ValueError("Diagram not found")
+        return diagram
+
+    async def save_canvas_patch(
+        self,
+        diagram_id: uuid.UUID,
+        nodes_added: list[dict] | None = None,
+        nodes_updated: list[dict] | None = None,
+        nodes_removed: list[uuid.UUID] | None = None,
+        edges_added: list[dict] | None = None,
+        edges_updated: list[dict] | None = None,
+        edges_removed: list[uuid.UUID] | None = None,
+    ) -> Diagram:
+        diagram = await self._repo.patch_canvas(
+            diagram_id,
+            nodes_added=nodes_added,
+            nodes_updated=nodes_updated,
+            nodes_removed=nodes_removed,
+            edges_added=edges_added,
+            edges_updated=edges_updated,
+            edges_removed=edges_removed,
+        )
+        if diagram is None:
+            raise ValueError("Diagram not found")
+        return diagram
