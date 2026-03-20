@@ -12,6 +12,7 @@ import {
 } from '@xyflow/react';
 import type { ToolMode } from '@/types/canvas';
 import type { NodeData } from '@/types/nodes';
+import { saveCanvasPatch } from '@/lib/api/diagrams';
 
 // --- Helper ---
 
@@ -53,6 +54,7 @@ export interface CanvasState {
   isDirty: boolean;
   lastSavedAt: Date | null;
   clipboard: Node[];
+  diagramId: string | null;
 
   // React Flow handlers
   onNodesChange: OnNodesChange;
@@ -74,6 +76,8 @@ export interface CanvasState {
 
   // Save
   markClean: () => void;
+  setDiagramId: (id: string) => void;
+  saveToServer: () => Promise<void>;
 }
 
 // --- Store ---
@@ -87,6 +91,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   isDirty: false,
   lastSavedAt: null,
   clipboard: [],
+  diagramId: null,
 
   onNodesChange: (changes) => {
     set((state) => {
@@ -193,5 +198,23 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   markClean: () => {
     set({ isDirty: false, lastSavedAt: new Date() });
+  },
+
+  setDiagramId: (id) => {
+    set({ diagramId: id });
+  },
+
+  saveToServer: async () => {
+    const { diagramId, nodes, edges, isDirty } = get();
+    if (!diagramId || !isDirty) return;
+    try {
+      await saveCanvasPatch(diagramId, {
+        nodes: { added: nodes, updated: [], removed: [] },
+        edges: { added: edges, updated: [], removed: [] },
+      });
+      get().markClean();
+    } catch (error) {
+      console.error("Auto-save failed:", error);
+    }
   },
 }));
