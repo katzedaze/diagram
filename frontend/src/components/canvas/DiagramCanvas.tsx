@@ -1,25 +1,46 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import {
   ReactFlow,
   Background,
   BackgroundVariant,
   MiniMap,
   Controls,
+  type Node,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { nodeTypes } from "@/components/nodes/node-registry";
 import { edgeTypes } from "@/components/edges/edge-registry";
 import { useKeyboardShortcuts } from "@/lib/keyboard-shortcuts";
+import { getDiffNodeStyle } from "@/lib/diff-styles";
+import { DiffOverlay } from "./DiffOverlay";
 import type { NodeData } from "@/types/nodes";
 
 export function DiagramCanvas() {
   const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addNode } =
     useCanvasStore();
+  const diffMode = useCanvasStore((s) => s.diffMode);
+  const diffEntries = useCanvasStore((s) => s.diffEntries);
 
   useKeyboardShortcuts();
+
+  const styledNodes = useMemo(() => {
+    if (!diffMode || diffEntries.length === 0) return nodes;
+
+    const diffMap = new Map(
+      diffEntries
+        .filter((e) => e.entity_type === "node")
+        .map((e) => [e.id, e.change_type]),
+    );
+
+    return nodes.map((node): Node => {
+      const changeType = diffMap.get(node.id);
+      if (!changeType) return node;
+      return { ...node, style: { ...node.style, ...getDiffNodeStyle(changeType) } };
+    });
+  }, [nodes, diffMode, diffEntries]);
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -44,9 +65,10 @@ export function DiagramCanvas() {
   );
 
   return (
-    <div className="flex-1 h-full">
+    <div className="flex-1 h-full relative">
+      <DiffOverlay />
       <ReactFlow
-        nodes={nodes}
+        nodes={styledNodes}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
