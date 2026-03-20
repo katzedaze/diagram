@@ -1,1 +1,10 @@
 .superpowers/
+.env
+uploads/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+.idea/
+.vscode/
