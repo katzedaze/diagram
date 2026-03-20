@@ -7,6 +7,7 @@ from app.api.auth import router as auth_router
 from app.api.canvas import router as canvas_router
 from app.api.diagrams import router as diagrams_router
 from app.api.exports import router as exports_router
+from app.api.imports import router as imports_router
 from app.api.templates import router as templates_router
 from app.api.versions import router as versions_router
 from app.core.config import settings
@@ -44,6 +45,7 @@ app.include_router(auth_router)
 app.include_router(diagrams_router)
 app.include_router(canvas_router)
 app.include_router(exports_router)
+app.include_router(imports_router)
 app.include_router(templates_router)
 app.include_router(versions_router)
 
