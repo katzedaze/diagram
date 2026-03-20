@@ -43,6 +43,25 @@ function createDefaultNodeData(type: NodeData['type']): NodeData {
   }
 }
 
+// --- Undo/Redo types ---
+
+interface HistoryEntry {
+  nodes: Node[];
+  edges: Edge[];
+}
+
+const MAX_UNDO_STACK = 50;
+
+// --- Diff mode types ---
+
+export interface DiffEntry {
+  id: string;
+  change_type: 'added' | 'removed' | 'changed';
+  entity_type: 'node' | 'edge';
+  data: Record<string, unknown>;
+  previous_data?: Record<string, unknown>;
+}
+
 // --- State Interface ---
 
 export interface CanvasState {
@@ -55,6 +74,18 @@ export interface CanvasState {
   lastSavedAt: Date | null;
   clipboard: Node[];
   diagramId: string | null;
+
+  // Undo/Redo
+  undoStack: HistoryEntry[];
+  redoStack: HistoryEntry[];
+  pushUndoState: () => void;
+  undo: () => void;
+  redo: () => void;
+
+  // Diff mode
+  diffMode: boolean;
+  diffEntries: DiffEntry[];
+  setDiffMode: (enabled: boolean, entries?: DiffEntry[]) => void;
 
   // React Flow handlers
   onNodesChange: OnNodesChange;
@@ -92,6 +123,62 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   lastSavedAt: null,
   clipboard: [],
   diagramId: null,
+  undoStack: [],
+  redoStack: [],
+  diffMode: false,
+  diffEntries: [],
+
+  pushUndoState: () => {
+    const { nodes, edges, undoStack } = get();
+    const entry: HistoryEntry = {
+      nodes: nodes.map((n) => ({ ...n })),
+      edges: edges.map((e) => ({ ...e })),
+    };
+    const trimmed = undoStack.length >= MAX_UNDO_STACK
+      ? undoStack.slice(1)
+      : undoStack;
+    set({ undoStack: [...trimmed, entry], redoStack: [] });
+  },
+
+  undo: () => {
+    const { undoStack, nodes, edges } = get();
+    if (undoStack.length === 0) return;
+    const previous = undoStack[undoStack.length - 1];
+    const remaining = undoStack.slice(0, -1);
+    const currentEntry: HistoryEntry = {
+      nodes: nodes.map((n) => ({ ...n })),
+      edges: edges.map((e) => ({ ...e })),
+    };
+    set((state) => ({
+      undoStack: remaining,
+      redoStack: [...state.redoStack, currentEntry],
+      nodes: previous.nodes,
+      edges: previous.edges,
+      isDirty: true,
+    }));
+  },
+
+  redo: () => {
+    const { redoStack, nodes, edges } = get();
+    if (redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    const remaining = redoStack.slice(0, -1);
+    const currentEntry: HistoryEntry = {
+      nodes: nodes.map((n) => ({ ...n })),
+      edges: edges.map((e) => ({ ...e })),
+    };
+    set((state) => ({
+      redoStack: remaining,
+      undoStack: [...state.undoStack, currentEntry],
+      nodes: next.nodes,
+      edges: next.edges,
+      isDirty: true,
+    }));
+  },
+
+  setDiffMode: (enabled, entries) => {
+    set({ diffMode: enabled, diffEntries: entries ?? [] });
+  },
 
   onNodesChange: (changes) => {
     set((state) => {
@@ -114,6 +201,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   },
 
   onConnect: (connection) => {
+    get().pushUndoState();
     set((state) => ({
       edges: addEdge(connection, state.edges),
       isDirty: true,
@@ -121,6 +209,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   },
 
   addNode: (type, position) => {
+    get().pushUndoState();
     const id = `node-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const data = createDefaultNodeData(type);
     const newNode: Node = {
@@ -147,6 +236,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   },
 
   deleteSelected: () => {
+    get().pushUndoState();
     const { selectedNodeIds, selectedEdgeIds } = get();
     set((state) => ({
       nodes: state.nodes.filter((n) => !selectedNodeIds.includes(n.id)),
@@ -170,6 +260,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   paste: () => {
     const { clipboard } = get();
     if (clipboard.length === 0) return;
+    get().pushUndoState();
     const offset = 50;
     const newNodes = clipboard.map((node) => ({
       ...node,

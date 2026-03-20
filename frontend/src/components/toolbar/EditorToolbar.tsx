@@ -40,17 +40,13 @@ export function EditorToolbar() {
         icon="\u21B6"
         label="Undo"
         active={false}
-        onClick={() => {
-          /* undo - to be implemented */
-        }}
+        onClick={() => useCanvasStore.getState().undo()}
       />
       <ToolButton
         icon="\u21B7"
         label="Redo"
         active={false}
-        onClick={() => {
-          /* redo - to be implemented */
-        }}
+        onClick={() => useCanvasStore.getState().redo()}
       />
 
       <Separator orientation="vertical" className="mx-1 h-6" />
