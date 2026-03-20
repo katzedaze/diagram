@@ -2,7 +2,12 @@
 
 import { AutoSaveIndicator } from "@/components/dashboard/auto-save-indicator";
 
-export function TopBar() {
+interface TopBarProps {
+  rightPanel: "properties" | "versions";
+  onToggleRightPanel: () => void;
+}
+
+export function TopBar({ rightPanel, onToggleRightPanel }: TopBarProps) {
   return (
     <div className="h-12 border-b bg-background flex items-center px-4 gap-4">
       <span className="font-bold text-primary">DiagramTool</span>
@@ -15,6 +20,13 @@ export function TopBar() {
       </div>
       <div className="flex-1" />
       <AutoSaveIndicator />
+      <button
+        onClick={onToggleRightPanel}
+        className="text-xs px-2 py-1 rounded border hover:bg-accent"
+        title="Toggle right panel"
+      >
+        {rightPanel === "properties" ? "Versions" : "Properties"}
+      </button>
       <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs">
         U
       </div>
