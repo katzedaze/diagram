@@ -1,3 +1,5 @@
+import uuid
+
 import pytest_asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -23,3 +25,18 @@ async def db_session():
         await conn.execute(text("DROP SCHEMA public CASCADE"))
         await conn.execute(text("CREATE SCHEMA public"))
     await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def test_user_id(db_session: AsyncSession) -> uuid.UUID:
+    from app.models.user import User
+
+    user = User(
+        email=f"test-{uuid.uuid4().hex[:8]}@example.com",
+        name="Test User",
+        provider="email",
+        password_hash="hashed",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    return user.id
