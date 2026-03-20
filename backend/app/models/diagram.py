@@ -114,3 +114,14 @@ class DiagramVersion(Base):
     )
 
     diagram: Mapped["Diagram"] = relationship(back_populates="versions")
+
+
+class ShapeLibrary(UUIDMixin, TimestampMixin, Base):
+    __tablename__ = "shape_libraries"
+
+    diagram_type: Mapped[str] = mapped_column(String(50))
+    name: Mapped[str] = mapped_column(String(255))
+    icon: Mapped[str] = mapped_column(String(255))
+    default_data: Mapped[dict] = mapped_column(JSONB, default=dict)
+    default_style: Mapped[dict] = mapped_column(JSONB, default=dict)
+    category: Mapped[str] = mapped_column(String(50))
