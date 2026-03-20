@@ -94,12 +94,14 @@ class TestExportEndpoint:
         assert "@enduml" in text
         assert "Step One" in text
 
-    async def test_export_pdf_not_yet_implemented(self, auth_client):
+    async def test_export_pdf(self, auth_client):
         diagram_id = await _create_diagram_with_nodes(auth_client)
         resp = await auth_client.post(
             f"/api/diagrams/{diagram_id}/export?format=pdf"
         )
-        assert resp.status_code == 501
+        assert resp.status_code == 200
+        assert resp.headers["content-type"] == "application/pdf"
+        assert resp.content[:5] == b"%PDF-"
 
     async def test_export_unsupported_format(self, auth_client):
         diagram_id = await _create_diagram_with_nodes(auth_client)
